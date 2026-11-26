@@ -113,8 +113,8 @@ function LogoDropzone({
                 alt="Logo"
                 className="w-full h-full object-contain"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    'https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?auto=format&fit=crop&w=150&q=80';
+                  // Broken image: hide it rather than show a placeholder
+                  (e.target as HTMLImageElement).style.visibility = 'hidden';
                 }}
               />
             </div>

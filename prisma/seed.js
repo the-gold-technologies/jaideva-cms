@@ -6841,6 +6841,14 @@ async function main() {
       },
     },
     {
+      type: 'BlogsContent',
+      order: 2,
+      content: {
+        title: 'Technical Insights & Blogs',
+        introText: '',
+      },
+    },
+    {
       type: 'BlogCategories',
       order: 1,
       content: [

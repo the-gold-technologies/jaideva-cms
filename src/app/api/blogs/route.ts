@@ -165,9 +165,48 @@ export async function POST(request: Request) {
   }
 }
 
+/** Saves a Blogs page section (e.g. BlogsHero, BlogsContent) on the 'blogs' Page record. */
+async function saveBlogsPageSection(sectionName: string, content: any) {
+  const page = await prisma.page.upsert({
+    where: { slug: BLOGS_SLUG },
+    create: { title: 'Blogs', slug: BLOGS_SLUG, type: 'static', visibility: 'published' },
+    update: {},
+  });
+
+  const existingSection = await prisma.section.findFirst({
+    where: { pageId: page.id, type: sectionName },
+  });
+
+  if (existingSection) {
+    await cleanupReplacedCloudinaryFiles(existingSection.content, content);
+    await prisma.section.update({ where: { id: existingSection.id }, data: { content } });
+    return;
+  }
+
+  const highestOrder = await prisma.section.aggregate({
+    where: { pageId: page.id },
+    _max: { order: true },
+  });
+  await prisma.section.create({
+    data: {
+      pageId: page.id,
+      type: sectionName,
+      content,
+      order: (highestOrder._max.order ?? -1) + 1,
+    },
+  });
+}
+
 export async function PUT(request: Request) {
   try {
     const body = await request.json();
+
+    // Page section save ({ section, content }) from the Blogs page editors
+    if (typeof body.section === 'string' && body.section) {
+      await saveBlogsPageSection(body.section, body.content || {});
+      return NextResponse.json({ success: true });
+    }
+
     const {
       id,
       title,

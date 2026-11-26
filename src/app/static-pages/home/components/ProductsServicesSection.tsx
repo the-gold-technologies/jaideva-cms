@@ -141,8 +141,8 @@ function CircularImageDropzone({
                 alt="Preview"
                 className="w-full h-full object-contain"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=300&q=80';
+                  // Broken image: hide it rather than show a placeholder
+                  (e.target as HTMLImageElement).style.visibility = 'hidden';
                 }}
               />
             </div>

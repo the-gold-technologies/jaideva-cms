@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { FileText, Plus, Edit2, Trash2, Calendar, Clock, Search, BookOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '@/components/PageHeader';
-import { BlogsHeroSection, BlogCategoryModal } from './components';
+import { BlogsHeroSection, BlogsContentSection, BlogCategoryModal } from './components';
 
 interface BlogPost {
   id: string;
@@ -113,6 +113,7 @@ export default function BlogsCMSPage() {
 
       {/* 1. Hero Banner Management */}
       <BlogsHeroSection initialData={sections.BlogsHero} />
+      <BlogsContentSection initialData={sections.BlogsContent} />
 
       {/* Category Pills & Search Filter Card with Fixed Bottom Category Action */}
       <div className="flex flex-col gap-4 bg-white p-5 rounded-3xl border border-gray-100 shadow-sm">

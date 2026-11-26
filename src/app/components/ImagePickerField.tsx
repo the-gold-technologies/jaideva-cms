@@ -23,6 +23,10 @@ export function ImagePickerField({
 }: ImagePickerFieldProps) {
   const [uploading, setUploading] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
+  // URL of an image that failed to load (e.g. deleted from Cloudinary). Keyed by URL so a new
+  // value resets it automatically.
+  const [brokenUrl, setBrokenUrl] = useState('');
+  const isBroken = !!value && brokenUrl === value;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = async (file: File) => {
@@ -115,8 +119,8 @@ export function ImagePickerField({
         className="hidden"
       />
 
-      {/* Upload Zone or Current Image Preview */}
-      {value ? (
+      {/* Upload Zone or Current Image Preview (a broken/missing image shows the upload zone) */}
+      {value && !isBroken ? (
         <div className="relative p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-4 group">
           <div className="flex items-center gap-3.5 min-w-0">
             {/* Image Preview Box */}
@@ -126,10 +130,7 @@ export function ImagePickerField({
                 src={value}
                 alt="Uploaded"
                 className="w-full h-full object-contain"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80';
-                }}
+                onError={() => setBrokenUrl(value)}
               />
             </div>
             <div className="min-w-0 flex-1">
