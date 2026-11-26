@@ -1,10 +1,34 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+type SubCategoryImages = Record<string, string>;
+
+/**
+ * Sub-category images live on the brand (ProductCategory.subCategoryImages), keyed by
+ * sub-category title, so the same title (e.g. "Greases") can have a different image per brand.
+ * `update` receives the current map and returns the new one.
+ */
+async function updateSubCategoryImages(
+  brandSlug: string,
+  update: (images: SubCategoryImages) => SubCategoryImages
+) {
+  const brand = await prisma.productCategory.findUnique({
+    where: { slug: brandSlug },
+    select: { subCategoryImages: true },
+  });
+  if (!brand) return;
+
+  const current = (brand.subCategoryImages || {}) as SubCategoryImages;
+  await prisma.productCategory.update({
+    where: { slug: brandSlug },
+    data: { subCategoryImages: update({ ...current }) },
+  });
+}
+
 export async function PUT(request: Request) {
   try {
     const body = await request.json();
-    const { oldCategory, newCategory, brandSlug } = body;
+    const { oldCategory, newCategory, brandSlug, image } = body;
 
     if (!oldCategory || !newCategory || !newCategory.trim()) {
       return NextResponse.json(
@@ -13,25 +37,45 @@ export async function PUT(request: Request) {
       );
     }
 
-    const where: any = {
-      subCategoryTitle: oldCategory.trim(),
-    };
+    const oldTitle = oldCategory.trim();
+    const newTitle = newCategory.trim();
+    const hasBrand = !!brandSlug && brandSlug !== 'all';
 
-    if (brandSlug && brandSlug !== 'all') {
-      where.categorySlug = brandSlug;
+    if (image !== undefined && !hasBrand) {
+      return NextResponse.json(
+        { success: false, error: 'Select a brand to set a category image' },
+        { status: 400 }
+      );
     }
 
-    const result = await prisma.product.updateMany({
-      where,
-      data: {
-        subCategoryTitle: newCategory.trim(),
-      },
-    });
+    let updatedCount = 0;
+    if (newTitle !== oldTitle) {
+      const where: any = { subCategoryTitle: oldTitle };
+      if (hasBrand) {
+        where.categorySlug = brandSlug;
+      }
+      const result = await prisma.product.updateMany({
+        where,
+        data: { subCategoryTitle: newTitle },
+      });
+      updatedCount = result.count ?? 0;
+    }
+
+    if (hasBrand) {
+      await updateSubCategoryImages(brandSlug, (images) => {
+        const nextImage = image !== undefined ? image || '' : images[oldTitle] || '';
+        delete images[oldTitle];
+        if (nextImage) {
+          images[newTitle] = nextImage;
+        }
+        return images;
+      });
+    }
 
     return NextResponse.json({
       success: true,
-      updatedCount: result.count ?? 0,
-      newCategory: newCategory.trim(),
+      updatedCount,
+      newCategory: newTitle,
     });
   } catch (error: any) {
     console.error('Error updating subcategory:', error);
@@ -56,12 +100,21 @@ export async function DELETE(request: Request) {
       );
     }
 
+    const title = category.trim();
+    const hasBrand = !!brand && brand !== 'all';
     const where: any = {
-      subCategoryTitle: category.trim(),
+      subCategoryTitle: title,
     };
 
-    if (brand && brand !== 'all') {
+    if (hasBrand) {
       where.categorySlug = brand;
+    }
+
+    if (hasBrand) {
+      await updateSubCategoryImages(brand, (images) => {
+        delete images[title];
+        return images;
+      });
     }
 
     if (deleteProducts) {

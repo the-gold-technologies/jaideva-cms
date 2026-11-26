@@ -53,6 +53,7 @@ interface BrandCategory {
   primaryCtaText?: string;
   secondaryCtaText?: string;
   featuredBadgeText?: string;
+  subCategoryImages?: Record<string, string>;
   order?: number;
   isFeatured?: boolean;
   _count?: { products: number };
@@ -76,6 +77,7 @@ export default function ProductsCatalogCMSPage() {
   const [categoryModalLoading, setCategoryModalLoading] = useState(false);
   const [editingCategoryName, setEditingCategoryName] = useState('');
   const [newCategoryName, setNewCategoryName] = useState('');
+  const [categoryImages, setCategoryImages] = useState<(File | string | null)[]>([]);
 
   // Brand Edit Modal state
   const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
@@ -278,9 +280,13 @@ export default function ProductsCatalogCMSPage() {
     }
   };
 
+  const activeBrand = brands.find((b) => b.slug === selectedBrandSlug);
+
   const openEditCategoryModal = (catName: string) => {
+    const currentImage = activeBrand?.subCategoryImages?.[catName] || '';
     setEditingCategoryName(catName);
     setNewCategoryName(catName);
+    setCategoryImages(currentImage ? [currentImage] : []);
     setIsCategoryModalOpen(true);
   };
 
@@ -290,13 +296,19 @@ export default function ProductsCatalogCMSPage() {
       toast.error('Category name cannot be empty');
       return;
     }
-    if (newCategoryName.trim() === editingCategoryName) {
-      setIsCategoryModalOpen(false);
-      return;
-    }
 
     setCategoryModalLoading(true);
     try {
+      let image: string | undefined;
+      if (activeBrand) {
+        const validImages = categoryImages.filter((img): img is File | string => !!img);
+        image = '';
+        if (validImages.length > 0) {
+          const [uploaded] = await uploadFiles(validImages);
+          image = uploaded || '';
+        }
+      }
+
       const res = await fetch('/api/products/subcategories', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -304,11 +316,12 @@ export default function ProductsCatalogCMSPage() {
           oldCategory: editingCategoryName,
           newCategory: newCategoryName.trim(),
           brandSlug: selectedBrandSlug,
+          image,
         }),
       });
       const json = await res.json();
       if (json.success) {
-        toast.success(`Category renamed to "${newCategoryName.trim()}"`);
+        toast.success('Category saved');
         setIsCategoryModalOpen(false);
         setSelectedCategoryTitle(newCategoryName.trim());
         fetchCatalog();
@@ -475,7 +488,6 @@ export default function ProductsCatalogCMSPage() {
               </div>
               {selectedBrandSlug !== 'all' &&
                 (() => {
-                  const activeBrand = brands.find((b) => b.slug === selectedBrandSlug);
                   return activeBrand ? (
                     <button
                       type="button"
@@ -731,7 +743,7 @@ export default function ProductsCatalogCMSPage() {
                 <div>
                   <h3 className="text-base font-bold text-gray-900">Edit Category</h3>
                   <p className="text-xs text-gray-400 font-medium">
-                    Rename or delete this category across catalog products
+                    Rename, change the image, or delete this category
                   </p>
                 </div>
               </div>
@@ -752,6 +764,21 @@ export default function ProductsCatalogCMSPage() {
                 placeholder="e.g. Engine Oils, Hydraulic Oils, Greases"
                 required
               />
+
+              {activeBrand ? (
+                <ImageUploadField
+                  label="Category Image"
+                  images={categoryImages}
+                  onImagesChange={setCategoryImages}
+                  maxImages={1}
+                  tooltip="Shown beside this category's product list on the website brand page."
+                />
+              ) : (
+                <p className="text-[12px] font-medium text-gray-500 px-1">
+                  To change this category&apos;s image, select a brand first. Each brand can have
+                  its own image for the same category.
+                </p>
+              )}
 
               <div className="flex items-start gap-3 p-4 bg-orange-50/70 border border-orange-200/60 rounded-2xl text-[12px] text-orange-950 leading-relaxed">
                 <Sparkles className="w-4 h-4 text-[#C86218] shrink-0 mt-0.5" />

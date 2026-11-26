@@ -6681,7 +6681,9 @@ async function main() {
   const validProductSlugs = brandProducts.map((p) => p.slug);
 
   await prisma.product.deleteMany({
-    where: { slug: { notIn: validProductSlugs } },
+    where: {
+      OR: [{ slug: { notIn: validProductSlugs } }, { categorySlug: { notIn: validCategorySlugs } }],
+    },
   });
   await prisma.productCategory.deleteMany({
     where: { slug: { notIn: validCategorySlugs } },
@@ -6770,6 +6772,32 @@ async function main() {
     });
   }
   console.log(`✓ ${brandProducts.length} Brand products ready.`);
+
+  // Sub-category images: default each brand's sub-category to its first product's container
+  // image (what the website showed before this was editable). Images already set in the CMS are kept.
+  for (const cat of brandCategories) {
+    const brand = await prisma.productCategory.findUnique({
+      where: { slug: cat.slug },
+      select: { subCategoryImages: true },
+    });
+    const images = { ...(brand?.subCategoryImages || {}) };
+    const products = await prisma.product.findMany({
+      where: { categorySlug: cat.slug },
+      orderBy: { order: 'asc' },
+      select: { subCategoryTitle: true, containerImage: true },
+    });
+    for (const p of products) {
+      const title = (p.subCategoryTitle || '').trim();
+      if (title && !images[title] && p.containerImage) {
+        images[title] = p.containerImage;
+      }
+    }
+    await prisma.productCategory.update({
+      where: { slug: cat.slug },
+      data: { subCategoryImages: images },
+    });
+  }
+  console.log('✓ Sub-category images ready.');
 
   // 10. Blogs Page & Sections
   const blogsPage = await prisma.page.upsert({
