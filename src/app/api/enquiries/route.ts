@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const created = await prisma.enquiry.create({
       data: {
         name,
-        email: email || 'noemail@provided.com',
+        email: email || '',
         phone: phone || null,
         company: company || body.companyName || null,
         interestedIn: interestedIn || null,

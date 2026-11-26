@@ -101,20 +101,20 @@ export async function PUT(request: Request) {
     const page = await prisma.page.upsert({
       where: { slug: PRIVACY_SLUG },
       create: {
-        title: body.title || 'Privacy Policy',
+        title: body.title || '',
         slug: PRIVACY_SLUG,
         type: 'legal',
         visibility: 'published',
         order: 50,
       },
       update: {
-        title: body.title || 'Privacy Policy',
+        title: body.title || '',
       },
     });
 
     const contentData = {
-      title: body.title || 'Privacy Policy',
-      lastUpdated: body.lastUpdated || 'August 2026',
+      title: body.title || '',
+      lastUpdated: body.lastUpdated || '',
       content: body.content || '',
       isPublished: body.isPublished ?? true,
     };

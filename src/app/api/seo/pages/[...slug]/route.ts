@@ -119,24 +119,23 @@ export async function PUT(
       return NextResponse.json({ success: false, error: 'SEO data is required' }, { status: 400 });
     }
 
-    // If updating a product SEO page, keep Product record in sync
-    if (slug.startsWith('products/') || slug.startsWith('product/')) {
-      const parts = slug.split('/');
-      if (parts.length >= 2) {
-        const lastSlug = parts[parts.length - 1];
-        await prisma.product.updateMany({
-          where: { slug: lastSlug },
-          data: {
-            metaTitle: seo.metaTitle,
-            metaDescription: seo.metaDescription,
-            targetKeywords: seo.targetKeywords,
-            canonicalUrl: seo.canonicalUrl,
-            noIndex: seo.noIndex || false,
-            headingOptions: seo.headingOptions,
-            schema: seo.schema,
-          },
-        });
-      }
+    // Product detail SEO (products/<category>/<product>) lives on the Product record, which the
+    // website reads. Brand category pages (products/<category>) are Page records only.
+    const parts = slug.split('/');
+    if (parts[0] === 'products' && parts.length === 3) {
+      const lastSlug = parts[2];
+      await prisma.product.updateMany({
+        where: { slug: lastSlug },
+        data: {
+          metaTitle: seo.metaTitle,
+          metaDescription: seo.metaDescription,
+          targetKeywords: seo.targetKeywords,
+          canonicalUrl: seo.canonicalUrl,
+          noIndex: seo.noIndex || false,
+          headingOptions: seo.headingOptions,
+          schema: seo.schema,
+        },
+      });
     }
 
     const existingPage = await prisma.page.findUnique({ where: { slug } });

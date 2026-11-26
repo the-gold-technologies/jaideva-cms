@@ -5,17 +5,21 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const [enquiryCount, pageCount, sectionCount, navLinkCount] = await Promise.all([
-      prisma.enquiry.count ? prisma.enquiry.count() : 2,
-      prisma.page.count ? prisma.page.count() : 6,
-      prisma.section.count ? prisma.section.count() : 10,
-      prisma.navLink.count ? prisma.navLink.count() : 6,
-    ]);
-
-    // Fetch all pages with section counts
-    let pages = [];
-    try {
-      pages = await prisma.page.findMany({
+    const [
+      enquiryCount,
+      pageCount,
+      sectionCount,
+      navLinkCount,
+      pages,
+      recentEnquiries,
+      recentPages,
+    ] = await Promise.all([
+      prisma.enquiry.count(),
+      prisma.page.count(),
+      prisma.section.count(),
+      prisma.navLink.count(),
+      // All pages with their sections (for section counts)
+      prisma.page.findMany({
         select: {
           id: true,
           title: true,
@@ -24,44 +28,21 @@ export async function GET() {
           type: true,
           sections: true,
         },
-        orderBy: {
-          slug: 'asc',
-        },
-      });
-    } catch {
-      pages = [];
-    }
-
-    // Fetch 2 most recent enquiries
-    let recentEnquiries = [];
-    try {
-      recentEnquiries = await prisma.enquiry.findMany({
+        orderBy: { slug: 'asc' },
+      }),
+      // 2 most recent enquiries
+      prisma.enquiry.findMany({
         take: 2,
         orderBy: { createdAt: 'desc' },
-        select: {
-          name: true,
-          createdAt: true,
-        },
-      });
-    } catch {
-      recentEnquiries = [];
-    }
-
-    // Fetch 2 most recently updated pages
-    let recentPages = [];
-    try {
-      recentPages = await prisma.page.findMany({
+        select: { name: true, createdAt: true },
+      }),
+      // 2 most recently updated pages
+      prisma.page.findMany({
         take: 2,
         orderBy: { updatedAt: 'desc' },
-        select: {
-          title: true,
-          slug: true,
-          updatedAt: true,
-        },
-      });
-    } catch {
-      recentPages = [];
-    }
+        select: { title: true, slug: true, updatedAt: true },
+      }),
+    ]);
 
     // Merge and sort activities dynamically
     const activities = [

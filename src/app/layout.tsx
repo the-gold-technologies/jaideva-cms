@@ -23,10 +23,11 @@ export const metadata: Metadata = {
     template: '%s | Jai Deva Oil Co. CMS',
   },
   description: 'Manage your Jai Deva Oil Co. lubricant catalog, pages, and distributor leads',
+  // Same favicon as the website: the one uploaded in CMS > SEO > Global SEO.
   icons: {
-    icon: '/favicon.png',
-    shortcut: '/favicon.png',
-    apple: '/favicon.png',
+    icon: '/api/favicon',
+    shortcut: '/api/favicon',
+    apple: '/api/favicon',
   },
 };
 

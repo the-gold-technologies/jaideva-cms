@@ -290,10 +290,8 @@ export function ProductsServicesSection({ initialData }: { initialData?: any }) 
       const payload = {
         title: data.title,
         subtitle: data.subtitle,
-        btnLabel: data.btnLabel || 'View All Products',
-        btnUrl: data.btnUrl || '/products',
-        buttonText: data.btnLabel || 'View All Products',
-        buttonLink: data.btnUrl || '/products',
+        btnLabel: data.btnLabel,
+        btnUrl: data.btnUrl,
         items: data.items,
       };
 

@@ -140,9 +140,9 @@ export default function ProductsCatalogCMSPage() {
     setBrandTagline(brand.shortDesc || '');
     setBrandAbout(brand.fullDesc || '');
     setBrandImages(brand.coverImage ? [brand.coverImage] : []);
-    setBrandPrimaryCta(brand.primaryCtaText || 'Request a Quote');
-    setBrandSecondaryCta(brand.secondaryCtaText || 'Browse range');
-    setBrandFeaturedBadge(brand.featuredBadgeText || 'Featured product');
+    setBrandPrimaryCta(brand.primaryCtaText || '');
+    setBrandSecondaryCta(brand.secondaryCtaText || '');
+    setBrandFeaturedBadge(brand.featuredBadgeText || '');
     setBrandOrder(brand.order ?? 0);
     setIsBrandModalOpen(true);
   };
@@ -202,9 +202,9 @@ export default function ProductsCatalogCMSPage() {
         shortDesc: brandTagline.trim(),
         fullDesc: brandAbout.trim(),
         coverImage: finalCoverUrl,
-        primaryCtaText: brandPrimaryCta.trim() || 'Request a Quote',
-        secondaryCtaText: brandSecondaryCta.trim() || 'Browse range',
-        featuredBadgeText: brandFeaturedBadge.trim() || 'Featured product',
+        primaryCtaText: brandPrimaryCta.trim(),
+        secondaryCtaText: brandSecondaryCta.trim(),
+        featuredBadgeText: brandFeaturedBadge.trim(),
         order: Number(brandOrder) || 0,
         isFeatured: true,
       };

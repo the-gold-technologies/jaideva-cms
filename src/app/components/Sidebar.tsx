@@ -36,7 +36,7 @@ const sidebarLinks: SidebarLink[] = [
     icon: Compass,
     sublinks: [
       { title: 'Menu Links', href: '/navigation/menu-links' },
-      { title: 'Footer & Socials', href: '/navigation/social-media' },
+      { title: 'Logos, Footer & Socials', href: '/navigation/social-media' },
     ],
   },
   {

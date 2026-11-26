@@ -41,7 +41,7 @@ const STATIC_SEARCH_ITEMS: SearchItem[] = [
     icon: Compass,
   },
   {
-    title: 'Social Media Navigation',
+    title: 'Logos, Footer & Socials',
     category: 'Navigation',
     url: '/navigation/social-media',
     icon: Compass,

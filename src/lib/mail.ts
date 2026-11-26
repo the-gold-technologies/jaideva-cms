@@ -2,13 +2,13 @@ import nodemailer from 'nodemailer';
 
 export interface EnquiryEmailData {
   name: string;
-  email?: string;
-  phone?: string;
-  company?: string;
-  product?: string;
-  interestedIn?: string;
-  budget?: string;
-  message?: string;
+  email?: string | null;
+  phone?: string | null;
+  company?: string | null;
+  product?: string | null;
+  interestedIn?: string | null;
+  budget?: string | null;
+  message?: string | null;
 }
 
 /**

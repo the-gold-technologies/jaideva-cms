@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       data: {
         name,
         firmName,
-        email: email || 'noemail@provided.com',
+        email: email || '',
         phone,
         city: city || 'N/A',
         state: state || 'N/A',

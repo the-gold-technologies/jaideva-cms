@@ -146,10 +146,10 @@ export async function POST(request: Request) {
       data: {
         title,
         slug,
-        category: category || 'Automotive',
+        category: category || '',
         publishDate: publishDate || new Date().toISOString().split('T')[0],
         readTime: readTime || '5 min read',
-        author: author || 'HPCL Technical Team',
+        author: author || '',
         excerpt: excerpt || '',
         coverImage: coverImage || null,
         content: content || {},

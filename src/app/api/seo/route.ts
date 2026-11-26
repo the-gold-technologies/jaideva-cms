@@ -64,8 +64,8 @@ export async function PUT(request: Request) {
       where: { id: 'global' },
       create: {
         id: 'global',
-        siteTitle: body.siteTitle || 'Jai Deva Oil Co.',
-        siteDescription: body.siteDescription || 'HP Lubricants Distributor',
+        siteTitle: body.siteTitle || '',
+        siteDescription: body.siteDescription || '',
         ...body,
       },
       update: body,

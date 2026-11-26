@@ -180,6 +180,8 @@ async function main() {
       content: {
         title: 'OUR PRODUCT RANGE',
         subtitle: 'Complete Lubrication Solutions under One Roof',
+        btnLabel: 'View All Products',
+        btnUrl: '/products',
         items: [
           {
             id: 'engine-oil',

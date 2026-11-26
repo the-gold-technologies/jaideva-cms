@@ -13,6 +13,9 @@ export default function FooterSocialMediaCMSPage() {
   const [loadingSocial, setLoadingSocial] = useState(false);
   const [savedSocial, setSavedSocial] = useState(false);
 
+  const [loadingHeaderLogo, setLoadingHeaderLogo] = useState(false);
+  const [savedHeaderLogo, setSavedHeaderLogo] = useState(false);
+
   const [loadingBranding, setLoadingBranding] = useState(false);
   const [savedBranding, setSavedBranding] = useState(false);
 
@@ -23,6 +26,9 @@ export default function FooterSocialMediaCMSPage() {
   const [facebook, setFacebook] = useState('');
   const [linkedin, setLinkedin] = useState('');
   const [instagram, setInstagram] = useState('');
+
+  // Header Logo (website navbar)
+  const [headerLogo, setHeaderLogo] = useState('');
 
   // Footer Branding & Icon
   const [footerLogo, setFooterLogo] = useState('');
@@ -40,6 +46,7 @@ export default function FooterSocialMediaCMSPage() {
         const json = await res.json();
         if (json.success && json.data) {
           const cfg = json.data;
+          if (cfg.logo) setHeaderLogo(cfg.logo);
           if (cfg.phone) setPhone(cfg.phone);
           if (cfg.email) setEmail(cfg.email);
           if (cfg.address) setAddress(cfg.address);
@@ -74,6 +81,7 @@ export default function FooterSocialMediaCMSPage() {
       phone: updatedFields.phone !== undefined ? updatedFields.phone : phone,
       email: updatedFields.email !== undefined ? updatedFields.email : email,
       address: updatedFields.address !== undefined ? updatedFields.address : address,
+      ...(updatedFields.logo !== undefined && { logo: updatedFields.logo }),
       socialLinks: {
         ...currentSocials,
         facebook,
@@ -115,6 +123,25 @@ export default function FooterSocialMediaCMSPage() {
       toast.error(err?.message || 'Failed to save');
     } finally {
       setLoadingSocial(false);
+    }
+  };
+
+  const handleSaveHeaderLogo = async () => {
+    setLoadingHeaderLogo(true);
+    setSavedHeaderLogo(false);
+    try {
+      const json = await saveConfig({ logo: headerLogo });
+      if (json.success) {
+        setSavedHeaderLogo(true);
+        toast.success('Header logo updated successfully!');
+        setTimeout(() => setSavedHeaderLogo(false), 3000);
+      } else {
+        toast.error(json.error || 'Failed to save');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to save');
+    } finally {
+      setLoadingHeaderLogo(false);
     }
   };
 
@@ -168,20 +195,56 @@ export default function FooterSocialMediaCMSPage() {
   return (
     <section className="flex flex-col gap-8 pb-16 w-full max-w-5xl mx-auto">
       <PageHeader
-        title="Footer & Social Media Management"
-        description="Manage the official footer logo icon, corporate social media profiles, and contact details displayed in the website footer."
-        badge="Footer & Socials"
+        title="Logos, Footer & Social Media"
+        description="Manage the website header logo, the footer logo, corporate social media profiles, and contact details displayed in the website footer."
+        badge="Logos & Footer"
       />
 
       <div className="flex flex-col gap-8 w-full">
-        {/* Form 1: Social Media Channels */}
+        {/* Header Logo */}
+        <div className="w-full border border-slate-200 rounded-3xl bg-white p-7 sm:p-9 shadow-xs flex flex-col gap-6">
+          <div className="flex items-center gap-3.5 border-b border-slate-100 pb-4">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#002B5C] flex items-center justify-center">
+              <ImageIcon size={20} />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 text-lg">1. Header Logo</h3>
+              <p className="text-xs text-slate-500">
+                Main logo shown in the website header (desktop &amp; mobile menu) and the home page
+                contact banner
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-slate-50/60 p-5 rounded-2xl border border-slate-100">
+            <ImagePickerField
+              label="Header Logo"
+              value={headerLogo}
+              onChange={(url) => setHeaderLogo(url)}
+              folder="jaideva/header"
+              helperText="Use a transparent PNG/SVG for best results on the white header."
+            />
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 mt-2">
+            <SaveButton
+              loading={loadingHeaderLogo}
+              saved={savedHeaderLogo}
+              onClick={handleSaveHeaderLogo}
+              label="Save Header Logo"
+              className="w-full py-3.5 rounded-2xl font-bold text-sm shadow-md"
+            />
+          </div>
+        </div>
+
+        {/* Social Media Channels */}
         <div className="w-full border border-slate-200 rounded-3xl bg-white p-7 sm:p-9 shadow-xs flex flex-col gap-6">
           <div className="flex items-center gap-3.5 border-b border-slate-100 pb-4">
             <div className="w-10 h-10 rounded-2xl bg-amber-50 text-[#C86218] flex items-center justify-center">
               <Share2 size={20} />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-lg">1. Social Media Profiles</h3>
+              <h3 className="font-bold text-slate-900 text-lg">2. Social Media Profiles</h3>
               <p className="text-xs text-slate-500">
                 Corporate channel URLs appearing in the website footer (Facebook, LinkedIn,
                 Instagram)
@@ -229,7 +292,7 @@ export default function FooterSocialMediaCMSPage() {
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-lg">
-                2. Footer Logo & Copyright Notice
+                3. Footer Logo & Copyright Notice
               </h3>
               <p className="text-xs text-slate-500">
                 Upload the footer brand icon/logo and configure the bottom copyright notice
@@ -240,7 +303,7 @@ export default function FooterSocialMediaCMSPage() {
           <div className="flex flex-col gap-6">
             <div className="bg-slate-50/60 p-5 rounded-2xl border border-slate-100">
               <ImagePickerField
-                label="Footer Brand Logo / Icon"
+                label="Footer Logo"
                 value={footerLogo}
                 onChange={(url) => setFooterLogo(url)}
                 folder="jaideva/footer"
@@ -277,7 +340,7 @@ export default function FooterSocialMediaCMSPage() {
               <Building2 size={20} />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-lg">3. Footer Contact Details</h3>
+              <h3 className="font-bold text-slate-900 text-lg">4. Footer Contact Details</h3>
               <p className="text-xs text-slate-500">
                 Registered office location and communication channels shown in the footer contact
                 column
