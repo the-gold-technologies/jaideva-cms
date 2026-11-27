@@ -282,8 +282,15 @@ export default function ProductsCatalogCMSPage() {
 
   const activeBrand = brands.find((b) => b.slug === selectedBrandSlug);
 
+  // In the "All brands" view, preload the image from the first brand that has one for this category.
+  const getCategoryImage = (catName: string) => {
+    if (activeBrand) return activeBrand.subCategoryImages?.[catName] || '';
+    const brandWithImage = brands.find((b) => b.subCategoryImages?.[catName]);
+    return brandWithImage?.subCategoryImages?.[catName] || '';
+  };
+
   const openEditCategoryModal = (catName: string) => {
-    const currentImage = activeBrand?.subCategoryImages?.[catName] || '';
+    const currentImage = getCategoryImage(catName);
     setEditingCategoryName(catName);
     setNewCategoryName(catName);
     setCategoryImages(currentImage ? [currentImage] : []);
@@ -299,14 +306,11 @@ export default function ProductsCatalogCMSPage() {
 
     setCategoryModalLoading(true);
     try {
-      let image: string | undefined;
-      if (activeBrand) {
-        const validImages = categoryImages.filter((img): img is File | string => !!img);
-        image = '';
-        if (validImages.length > 0) {
-          const [uploaded] = await uploadFiles(validImages);
-          image = uploaded || '';
-        }
+      let image = '';
+      const validImages = categoryImages.filter((img): img is File | string => !!img);
+      if (validImages.length > 0) {
+        const [uploaded] = await uploadFiles(validImages);
+        image = uploaded || '';
       }
 
       const res = await fetch('/api/products/subcategories', {
@@ -765,20 +769,17 @@ export default function ProductsCatalogCMSPage() {
                 required
               />
 
-              {activeBrand ? (
-                <ImageUploadField
-                  label="Category Image"
-                  images={categoryImages}
-                  onImagesChange={setCategoryImages}
-                  maxImages={1}
-                  tooltip="Shown beside this category's product list on the website brand page."
-                />
-              ) : (
-                <p className="text-[12px] font-medium text-gray-500 px-1">
-                  To change this category&apos;s image, select a brand first. Each brand can have
-                  its own image for the same category.
-                </p>
-              )}
+              <ImageUploadField
+                label="Category Image"
+                images={categoryImages}
+                onImagesChange={setCategoryImages}
+                maxImages={1}
+                tooltip={
+                  activeBrand
+                    ? "Shown beside this category's product list on this brand's website page."
+                    : 'Applied to this category under every brand that has it. Select a brand to set a brand-specific image.'
+                }
+              />
 
               <div className="flex items-start gap-3 p-4 bg-orange-50/70 border border-orange-200/60 rounded-2xl text-[12px] text-orange-950 leading-relaxed">
                 <Sparkles className="w-4 h-4 text-[#C86218] shrink-0 mt-0.5" />
@@ -792,7 +793,7 @@ export default function ProductsCatalogCMSPage() {
                       .
                     </>
                   ) : (
-                    'Renaming will update this category across all products with this category title.'
+                    'Changes apply to this category across all brands and products with this category title.'
                   )}
                 </div>
               </div>

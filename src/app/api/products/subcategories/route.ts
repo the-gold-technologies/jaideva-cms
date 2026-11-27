@@ -25,6 +25,16 @@ async function updateSubCategoryImages(
   });
 }
 
+/** Slugs of every brand that has at least one product under the given sub-category title. */
+async function getBrandSlugsForCategory(title: string): Promise<string[]> {
+  const rows = await prisma.product.findMany({
+    where: { subCategoryTitle: title },
+    select: { categorySlug: true },
+    distinct: ['categorySlug'],
+  });
+  return rows.map((r) => r.categorySlug);
+}
+
 export async function PUT(request: Request) {
   try {
     const body = await request.json();
@@ -41,12 +51,9 @@ export async function PUT(request: Request) {
     const newTitle = newCategory.trim();
     const hasBrand = !!brandSlug && brandSlug !== 'all';
 
-    if (image !== undefined && !hasBrand) {
-      return NextResponse.json(
-        { success: false, error: 'Select a brand to set a category image' },
-        { status: 400 }
-      );
-    }
+    // Brands whose images need updating: the selected brand, or (in the "All brands" view)
+    // every brand that currently has products under this category.
+    const brandSlugs = hasBrand ? [brandSlug] : await getBrandSlugsForCategory(oldTitle);
 
     let updatedCount = 0;
     if (newTitle !== oldTitle) {
@@ -61,8 +68,8 @@ export async function PUT(request: Request) {
       updatedCount = result.count ?? 0;
     }
 
-    if (hasBrand) {
-      await updateSubCategoryImages(brandSlug, (images) => {
+    for (const slug of brandSlugs) {
+      await updateSubCategoryImages(slug, (images) => {
         const nextImage = image !== undefined ? image || '' : images[oldTitle] || '';
         delete images[oldTitle];
         if (nextImage) {
@@ -110,8 +117,9 @@ export async function DELETE(request: Request) {
       where.categorySlug = brand;
     }
 
-    if (hasBrand) {
-      await updateSubCategoryImages(brand, (images) => {
+    const brandSlugs = hasBrand ? [brand] : await getBrandSlugsForCategory(title);
+    for (const slug of brandSlugs) {
+      await updateSubCategoryImages(slug, (images) => {
         delete images[title];
         return images;
       });
