@@ -382,16 +382,23 @@ export default function ProductsCatalogCMSPage() {
         ? products
         : products.filter((p) => p.categorySlug === selectedBrandSlug);
 
-    const categoryCounts: Record<string, number> = {};
+    const categoryMap = new Map<string, { name: string; count: number }>();
     brandProducts.forEach((p) => {
-      const cat = p.subCategoryTitle?.trim() || 'General';
-      categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+      const raw = p.subCategoryTitle?.trim() || 'General';
+      const key = raw.toLowerCase();
+      const existing = categoryMap.get(key);
+      if (existing) {
+        existing.count += 1;
+        // Prefer mixed/Title Case over ALL CAPS when merging case variants
+        if (existing.name === existing.name.toUpperCase() && raw !== raw.toUpperCase()) {
+          existing.name = raw;
+        }
+      } else {
+        categoryMap.set(key, { name: raw, count: 1 });
+      }
     });
 
-    return Object.entries(categoryCounts).map(([name, count]) => ({
-      name,
-      count,
-    }));
+    return Array.from(categoryMap.values());
   }, [products, selectedBrandSlug]);
 
   // When changing brand, reset category filter to "all"
@@ -406,7 +413,7 @@ export default function ProductsCatalogCMSPage() {
       const matchesBrand = selectedBrandSlug === 'all' || p.categorySlug === selectedBrandSlug;
       const matchesCategory =
         selectedCategoryTitle === 'all' ||
-        (p.subCategoryTitle || '').toLowerCase().trim() ===
+        (p.subCategoryTitle?.trim() || 'General').toLowerCase() ===
           selectedCategoryTitle.toLowerCase().trim();
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =

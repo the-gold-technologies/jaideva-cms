@@ -39,92 +39,6 @@ interface ProductFormProps {
   isNew?: boolean;
 }
 
-const DEFAULT_BENEFITS = [
-  'Superior soot dispersancy preventing oil thickening and sludge formation',
-  'High TBN retention protecting against acidic corrosion from sulfur fuels',
-  'Excellent thermal and shear stability preserving viscosity at high temperatures',
-  'Reduced oil consumption and minimized piston deposit formation',
-];
-
-const DEFAULT_SPECIAL_FEATURES = [
-  'API CI-4 / SL Certified',
-  'Meets MB 228.3, Volvo VDS-3, Cummins CES 20078',
-  'Compatible with EGR equipped engines',
-];
-
-const BRAND_SUBCATEGORIES: Record<string, string[]> = {
-  'hp-lubricants': [
-    'Engine Oils',
-    'Gear Oils',
-    'Hydraulic Oils',
-    'Greases',
-    'Industrial Oils',
-    'Specialty Products',
-  ],
-  valvoline: [
-    'Automotive Lubricants',
-    'Commercial Vehicle Lubricants',
-    'Industrial Lubricants',
-    'Greases',
-    'Specialty Products',
-  ],
-  'gs-caltex': [
-    'Automotive Lubricants',
-    'Industrial Lubricants',
-    'Greases',
-    'Specialty Lubricants',
-  ],
-  idemitsu: [
-    'Automotive Lubricants',
-    'Industrial Lubricants',
-    'Gear Oils',
-    'Hydraulic Oils',
-    'Greases',
-    'Specialty Products',
-  ],
-  'molygraph-lubricants': [
-    'Industrial Lubricants',
-    'Specialty Lubricants',
-    'Greases',
-    'Metalworking Fluids',
-    'Assembly & Maintenance Products',
-  ],
-  'motul-tech': [
-    'Metalworking Fluids',
-    'Industrial Lubricants',
-    'Greases',
-    'Specialty Products',
-    'Maintenance Solutions',
-  ],
-  'deep-pneumatics': [
-    'Air Compressors',
-    'Pneumatic Products',
-    'Air Treatment Solutions',
-    'Industrial Equipment',
-    'Compressor Lubricants',
-  ],
-  lubricon: [
-    'Engine Oils',
-    'Gear Oils',
-    'Hydraulic Oils',
-    'Greases',
-    'Specialty Lubricants',
-    'Industrial Lubricants',
-  ],
-  'tw-chemin': [
-    'Industrial Chemicals',
-    'Lubrication Solutions',
-    'Specialty Chemicals',
-    'Maintenance Products',
-  ],
-  filtermist: [
-    'Oil Mist Collectors',
-    'Filtration Systems',
-    'Industrial Air Filtration',
-    'Extraction Solutions',
-  ],
-};
-
 export function ProductForm({ productId, isNew = false }: ProductFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -161,33 +75,56 @@ export function ProductForm({ productId, isNew = false }: ProductFormProps) {
   const [metaDescription, setMetaDescription] = useState('');
   const [targetKeywords, setTargetKeywords] = useState('');
   const [canonicalUrl, setCanonicalUrl] = useState('');
+  const [existingSubCategoriesByBrand, setExistingSubCategoriesByBrand] = useState<
+    Record<string, string[]>
+  >({});
 
   const activeCategorySuggestions = useMemo(() => {
-    return (
-      BRAND_SUBCATEGORIES[categorySlug] || [
-        'Engine Oils',
-        'Gear Oils',
-        'Hydraulic Oils',
-        'Greases',
-        'Specialty Products',
-      ]
-    );
-  }, [categorySlug]);
+    const dynamic = existingSubCategoriesByBrand[categorySlug] || [];
+    const mergedMap = new Map<string, string>();
+    for (const item of dynamic) {
+      const trimmed = item.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const existing = mergedMap.get(key);
+      if (!existing) {
+        mergedMap.set(key, trimmed);
+      } else if (existing === existing.toUpperCase() && trimmed !== trimmed.toUpperCase()) {
+        mergedMap.set(key, trimmed);
+      }
+    }
+    return Array.from(mergedMap.values());
+  }, [categorySlug, existingSubCategoriesByBrand]);
 
   // Load Categories & Product Data
   useEffect(() => {
     async function loadData() {
       try {
         setFetching(true);
-        // 1. Fetch categories
-        const catRes = await fetch('/api/products/categories');
-        const catJson = await catRes.json();
+        // 1. Fetch categories and existing products (for dynamic subcategory suggestions)
+        const [catRes, allProdRes] = await Promise.all([
+          fetch('/api/products/categories'),
+          fetch('/api/products'),
+        ]);
+        const [catJson, allProdJson] = await Promise.all([catRes.json(), allProdRes.json()]);
+
         if (catJson.success && Array.isArray(catJson.data)) {
           setCategories(catJson.data);
           if (isNew && catJson.data.length > 0) {
             setCategorySlug(catJson.data[0].slug);
             setCategoryName(catJson.data[0].name);
           }
+        }
+
+        if (allProdJson.success && Array.isArray(allProdJson.data?.products)) {
+          const byBrand: Record<string, string[]> = {};
+          for (const p of allProdJson.data.products) {
+            if (p.categorySlug && p.subCategoryTitle?.trim()) {
+              if (!byBrand[p.categorySlug]) byBrand[p.categorySlug] = [];
+              byBrand[p.categorySlug].push(p.subCategoryTitle.trim());
+            }
+          }
+          setExistingSubCategoriesByBrand(byBrand);
         }
 
         // 2. Fetch product if editing
@@ -506,8 +443,8 @@ export function ProductForm({ productId, isNew = false }: ProductFormProps) {
                   const match = categories.find((c) => c.slug === val);
                   if (match) {
                     setCategoryName(match.name);
-                    const defaultCat = BRAND_SUBCATEGORIES[val]?.[0] || '';
-                    if (defaultCat && (!subCategoryTitle || subCategoryTitle === 'Engine Oils')) {
+                    const defaultCat = existingSubCategoriesByBrand[val]?.[0] || '';
+                    if (defaultCat && !subCategoryTitle) {
                       setSubCategoryTitle(defaultCat);
                       setSubtitle(`${match.name} • ${defaultCat}`);
                     } else {
@@ -583,28 +520,30 @@ export function ProductForm({ productId, isNew = false }: ProductFormProps) {
                 placeholder="e.g. Engine Oils, Gear Oils, Hydraulic Oils"
                 required
               />
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">
-                  Quick Pick Category under ${categoryName || 'Brand'}:
-                </span>
-                {activeCategorySuggestions.map((sub) => (
-                  <button
-                    key={sub}
-                    type="button"
-                    onClick={() => {
-                      setSubCategoryTitle(sub);
-                      setSubtitle(`${categoryName} • ${sub}`);
-                    }}
-                    className={`text-[11px] px-3 py-1 rounded-full font-semibold transition-all cursor-pointer ${
-                      subCategoryTitle === sub
-                        ? 'bg-[#C86218] text-white shadow-xs'
-                        : 'bg-white border border-gray-200 text-gray-700 hover:border-[#C86218] hover:text-[#C86218]'
-                    }`}
-                  >
-                    {sub}
-                  </button>
-                ))}
-              </div>
+              {activeCategorySuggestions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">
+                    Quick Pick Category under {categoryName || 'Brand'}:
+                  </span>
+                  {activeCategorySuggestions.map((sub) => (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => {
+                        setSubCategoryTitle(sub);
+                        setSubtitle(`${categoryName} • ${sub}`);
+                      }}
+                      className={`text-[11px] px-3 py-1 rounded-full font-semibold transition-all cursor-pointer ${
+                        subCategoryTitle.trim().toLowerCase() === sub.trim().toLowerCase()
+                          ? 'bg-[#C86218] text-white shadow-xs'
+                          : 'bg-white border border-gray-200 text-gray-700 hover:border-[#C86218] hover:text-[#C86218]'
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

@@ -30,8 +30,6 @@ export interface TrustedClientsData {
   clients: ClientItem[];
 }
 
-export const DEFAULT_TRUSTED_CLIENTS: ClientItem[] = [];
-
 export const DEFAULT_TRUSTED_CLIENTS_DATA: TrustedClientsData = {
   title: '',
   description: '',

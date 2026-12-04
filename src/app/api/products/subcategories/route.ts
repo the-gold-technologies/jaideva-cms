@@ -28,7 +28,7 @@ async function updateSubCategoryImages(
 /** Slugs of every brand that has at least one product under the given sub-category title. */
 async function getBrandSlugsForCategory(title: string): Promise<string[]> {
   const rows = await prisma.product.findMany({
-    where: { subCategoryTitle: title },
+    where: { subCategoryTitle: { equals: title, mode: 'insensitive' } },
     select: { categorySlug: true },
     distinct: ['categorySlug'],
   });
@@ -55,23 +55,28 @@ export async function PUT(request: Request) {
     // every brand that currently has products under this category.
     const brandSlugs = hasBrand ? [brandSlug] : await getBrandSlugsForCategory(oldTitle);
 
-    let updatedCount = 0;
-    if (newTitle !== oldTitle) {
-      const where: any = { subCategoryTitle: oldTitle };
-      if (hasBrand) {
-        where.categorySlug = brandSlug;
-      }
-      const result = await prisma.product.updateMany({
-        where,
-        data: { subCategoryTitle: newTitle },
-      });
-      updatedCount = result.count ?? 0;
+    const where: any = { subCategoryTitle: { equals: oldTitle, mode: 'insensitive' } };
+    if (hasBrand) {
+      where.categorySlug = brandSlug;
     }
+    const result = await prisma.product.updateMany({
+      where,
+      data: { subCategoryTitle: newTitle },
+    });
+    const updatedCount = result.count ?? 0;
 
     for (const slug of brandSlugs) {
       await updateSubCategoryImages(slug, (images) => {
-        const nextImage = image !== undefined ? image || '' : images[oldTitle] || '';
-        delete images[oldTitle];
+        const matchingKey = Object.keys(images).find(
+          (k) => k.trim().toLowerCase() === oldTitle.toLowerCase()
+        );
+        const nextImage =
+          image !== undefined ? image || '' : (matchingKey ? images[matchingKey] : '') || '';
+        for (const k of Object.keys(images)) {
+          if (k.trim().toLowerCase() === oldTitle.toLowerCase()) {
+            delete images[k];
+          }
+        }
         if (nextImage) {
           images[newTitle] = nextImage;
         }
@@ -110,7 +115,7 @@ export async function DELETE(request: Request) {
     const title = category.trim();
     const hasBrand = !!brand && brand !== 'all';
     const where: any = {
-      subCategoryTitle: title,
+      subCategoryTitle: { equals: title, mode: 'insensitive' },
     };
 
     if (hasBrand) {
@@ -120,7 +125,11 @@ export async function DELETE(request: Request) {
     const brandSlugs = hasBrand ? [brand] : await getBrandSlugsForCategory(title);
     for (const slug of brandSlugs) {
       await updateSubCategoryImages(slug, (images) => {
-        delete images[title];
+        for (const k of Object.keys(images)) {
+          if (k.trim().toLowerCase() === title.toLowerCase()) {
+            delete images[k];
+          }
+        }
         return images;
       });
     }
